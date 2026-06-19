@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Super Operário — Canteiro 1-1</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚧</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -91,6 +91,68 @@
   }
   footer{margin-top:14px; color:#7E8894; font-size:14.5px; letter-spacing:.5px; text-align:center}
   footer .epi{color:#F7C600}
+
+  /* ── touch controls overlay ── */
+  #touch-overlay{
+    display:none; position:absolute; inset:0; pointer-events:none;
+    user-select:none; -webkit-user-select:none;
+  }
+  .touch-active #touch-overlay{display:block;}
+  .tb{
+    position:absolute; pointer-events:all; cursor:pointer;
+    touch-action:none; -webkit-tap-highlight-color:transparent;
+    border:3px solid rgba(247,198,0,.7); border-radius:12px;
+    background:rgba(20,24,30,.45); color:#F7C600;
+    font-size:clamp(18px,5vw,28px); font-weight:700;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 2px 8px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.15);
+    transition:background .08s, border-color .08s;
+  }
+  .tb:active,.tb.pressed{
+    background:rgba(247,198,0,.4); border-color:#F7C600;
+    box-shadow:0 0 12px rgba(247,198,0,.4);
+  }
+  /* d-pad */
+  #btn-left{ width:15%; aspect-ratio:1; left:3%; bottom:6%; }
+  #btn-right{ width:15%; aspect-ratio:1; left:20%; bottom:6%; }
+  /* action */
+  #btn-jump{
+    width:18%; aspect-ratio:1; right:3%; bottom:6%;
+    border-radius:50%; font-size:clamp(20px,6vw,32px);
+    background:rgba(26,100,170,.4); border-color:rgba(100,180,255,.8);
+    color:#8FD0FF;
+  }
+  #btn-jump:active,#btn-jump.pressed{
+    background:rgba(26,100,170,.75); border-color:#8FD0FF;
+    box-shadow:0 0 16px rgba(100,180,255,.5);
+  }
+  #btn-interact{ width:12%; aspect-ratio:1; right:23%; bottom:8%; font-size:clamp(14px,4vw,22px); }
+  /* sys */
+  #btn-pause{ width:9%; aspect-ratio:1; right:1.5%; top:2%; font-size:clamp(12px,3vw,18px); }
+  #btn-sound{ width:9%; aspect-ratio:1; right:12%; top:2%; font-size:clamp(12px,3vw,18px); }
+
+  /* rotate hint */
+  #rotate-hint{
+    display:none; position:fixed; inset:0; z-index:9999;
+    background:#131519; color:#F7C600;
+    align-items:center; justify-content:center;
+    flex-direction:column; gap:16px; font-family:'Saira Condensed',sans-serif;
+    font-size:20px; letter-spacing:1px; text-align:center;
+  }
+  #rotate-hint span{font-size:52px; display:block;}
+  @media (max-width:540px) and (orientation:portrait){
+    #rotate-hint{display:flex;}
+  }
+
+  /* mobile: remove board padding, go edge-to-edge */
+  @media (max-width:700px){
+    body{padding:4px; min-height:100dvh;}
+    .board{width:100%; border-radius:8px; padding:6px 6px 4px;}
+    .legend{display:none;}
+    footer{display:none;}
+  }
+  /* screen safe-area padding on notch devices */
+  .screen{padding-bottom:env(safe-area-inset-bottom,0);}
 </style>
 </head>
 <body>
@@ -106,7 +168,16 @@
       <canvas id="game" width="1280" height="720"></canvas>
       <div class="fx scan"></div>
       <div class="fx vig"></div>
+      <div id="touch-overlay">
+        <button id="btn-left"     class="tb">◀</button>
+        <button id="btn-right"    class="tb">▶</button>
+        <button id="btn-jump"     class="tb">▲</button>
+        <button id="btn-interact" class="tb">⚙</button>
+        <button id="btn-pause"    class="tb">⏸</button>
+        <button id="btn-sound"    class="tb">♪</button>
+      </div>
     </div>
+  <div id="rotate-hint"><span>📱</span>Gire o aparelho para jogar!</div>
     <div class="legend">
       <span><kbd>←</kbd><kbd>→</kbd> <b>Mover</b></span>
       <span><kbd>ESPAÇO</kbd> <b>Pular</b> (segure p/ pular mais alto)</span>
@@ -131,6 +202,42 @@ const lerp=(a,b,t)=>a+(b-a)*t;
 const rnd=(a,b)=>a+Math.random()*(b-a);
 function hash2(x,y){let h=(x*73856093)^(y*19349663);h=(h^(h>>13))*1274126177;return ((h^(h>>16))>>>0);}
 function rectsHit(a,b){return a.x<b.x+b.w && a.x+a.w>b.x && a.y<b.y+b.h && a.y+a.h>b.y;}
+
+//============================ TOUCH / MOBILE SETUP ============================
+(function setupMobile(){
+  const isTouchDev=('ontouchstart' in window)||navigator.maxTouchPoints>0;
+  if(isTouchDev) document.querySelector('.board').classList.add('touch-active');
+
+  // Unlock AudioContext on any pointer interaction (iOS/Android requirement)
+  document.addEventListener('pointerdown',()=>{
+    if(typeof audioInit==='function') audioInit();
+  },{once:true,passive:true});
+
+  // Prevent scroll/zoom on game screen
+  const screen=document.querySelector('.screen');
+  if(screen){
+    screen.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+    screen.addEventListener('touchmove', e=>e.preventDefault(),{passive:false});
+  }
+})();
+
+// Touch button helper (called after DOM + K/JP exist)
+function bindTouchControls(){
+  function tb(id,down,up){
+    const el=document.getElementById(id);
+    if(!el) return;
+    el.addEventListener('pointerdown',e=>{e.preventDefault();el.classList.add('pressed');down();});
+    el.addEventListener('pointerup',  e=>{el.classList.remove('pressed');up();});
+    el.addEventListener('pointercancel',e=>{el.classList.remove('pressed');up();});
+    el.addEventListener('pointerleave', e=>{el.classList.remove('pressed');up();});
+  }
+  tb('btn-left',    ()=>K.l=true,    ()=>K.l=false);
+  tb('btn-right',   ()=>K.r=true,    ()=>K.r=false);
+  tb('btn-jump',    ()=>{K.jump=true;JP.add('jump');}, ()=>K.jump=false);
+  tb('btn-interact',()=>JP.add('interact'), ()=>{});
+  tb('btn-pause',   ()=>JP.add('pause'),   ()=>{});
+  tb('btn-sound',   ()=>JP.add('mute'),    ()=>{});
+}
 
 //============================ INPUT ============================
 const K={l:false,r:false,d:false,jump:false};
@@ -538,12 +645,51 @@ function buildLevel(){
   bDeco('cabin',182);
   bDeco('fence',190); bDeco('fence',193); bDeco('fence',196);
 }
+//============================ SISTEMA DE SEGURANÇA ============================
+const Safety={
+  score:100,
+  reset(){ this.score=100; },
+  penalize(n,reason){
+    this.score=Math.max(0,this.score-n);
+    if(typeof popup==='function'&&typeof P!=='undefined')
+      popup(P.x+P.w/2,P.y-22,'-'+n+' SEG','#FF5A4A');
+  },
+  reward(n){
+    this.score=Math.min(100,this.score+n);
+    if(typeof popup==='function'&&typeof P!=='undefined')
+      popup(P.x+P.w/2,P.y-22,'+'+n+' SEG','#7CFF6B');
+  },
+  grade(){
+    const s=this.score;
+    if(s>=95)return'S';if(s>=85)return'A';if(s>=70)return'B';return'C';
+  }
+};
+
+//============================ SISTEMA DE SALVAMENTO ============================
+const SAVE_KEY='superOperario_v1';
+function saveGame(){
+  try{
+    localStorage.setItem(SAVE_KEY,JSON.stringify({
+      score:G.score, nBolts:G.nBolts, muted:A.muted,
+      bestScore:Math.max(G.score,(JSON.parse(localStorage.getItem(SAVE_KEY)||'{}').bestScore||0)),
+    }));
+  }catch(e){}
+}
+function loadSave(){
+  try{
+    const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');
+    if(d.muted!==undefined){A.muted=d.muted;}
+    return d;
+  }catch(e){return{};}
+}
+
 //============================ ESTADO DO JOGO ============================
 const G={
   state:'TITLE',     // TITLE | CARD | PLAY | DYING | WINSEQ | WIN | GAMEOVER | PAUSE
   score:0, nBolts:0, lives:3, time:300,
   nextLifeAt:30, cardT:0, dieT:0, winT:0, winPhase:0, fade:0,
   timeBonus:0, shake:0, t:0, pausedFrom:'PLAY',
+  safety:100,
 };
 const cam={x:0,y:24};
 const P={x:0,y:0,w:20,h:40,vx:0,vy:0,face:1,grounded:false,
@@ -592,6 +738,8 @@ function die(){
   if(G.state!=='PLAY') return;
   G.state='DYING'; G.dieT=0;
   P.vy=-430; P.vx=0;
+  Safety.penalize(10,'morte');
+  G.safety=Safety.score;
   stopMusic();
   SFX.death();
 }
@@ -828,6 +976,7 @@ function update(dt){
         checkpoint.taken=true;
         SFX.checkpoint();
         addScore(200);
+        Safety.reward(5);
         popup(checkpoint.x,200,'PONTO DE APOIO!','#7CFF6B');
       }
       // meta
@@ -837,6 +986,7 @@ function update(dt){
         stopMusic();SFX.win();
         G.timeBonus=Math.ceil(G.time)*10;
         addScore(G.timeBonus);
+        saveGame();
       }
       // tempo
       G.time-=dt;
@@ -1313,19 +1463,31 @@ function drawFX(){
 
 //============================ HUD & TELAS ============================
 function drawHUD(){
-  ctx.fillStyle='rgba(22,26,33,.85)';ctx.fillRect(0,0,VW,26);
+  ctx.fillStyle='rgba(22,26,33,.88)';ctx.fillRect(0,0,VW,28);
   for(let i=0;i<VW;i+=16){
     ctx.fillStyle=(i/16)%2?'#F7C600':'#23262E';
-    ctx.fillRect(i,24,16,3);
+    ctx.fillRect(i,26,16,3);
   }
-  ctx.drawImage(HELMET_ICO,10,7);
+  // vidas
+  ctx.drawImage(HELMET_ICO,8,7);
   ptext('x'+G.lives,24,9,8,'#FFFFFF');
-  ctx.drawImage(NUT,66,5,16,16);
-  ptext(String(G.nBolts).padStart(2,'0'),86,9,8,'#FFE85A');
-  ptext('PTS '+String(G.score).padStart(6,'0'),200,9,8,'#FFFFFF');
+  // parafusos
+  ctx.drawImage(NUT,64,5,16,16);
+  ptext(String(G.nBolts).padStart(2,'0'),84,9,8,'#FFE85A');
+  // pontuação
+  ptext('PTS '+String(G.score).padStart(6,'0'),180,9,8,'#FFFFFF');
+  // timer
   const tcol=G.time<60&&Math.floor(G.t*4)%2?'#FF5A4A':'#FFFFFF';
-  ptext('TEMPO '+String(Math.max(0,Math.ceil(G.time))).padStart(3,'0'),400,9,8,tcol);
-  ptext(A.muted?'SOM OFF':'SOM ON',556,9,8,A.muted?'#8A93A0':'#7CFF6B');
+  ptext('T '+String(Math.max(0,Math.ceil(G.time))).padStart(3,'0'),370,9,8,tcol);
+  // índice de segurança
+  const ss=Safety.score, scol=ss>=85?'#7CFF6B':ss>=70?'#FFE85A':'#FF5A4A';
+  ptext('SEG',442,9,8,'#B9C2CC');
+  ctx.fillStyle='#1A1C22';ctx.fillRect(472,10,48,8);
+  ctx.fillStyle=scol;ctx.fillRect(472,10,Math.round(ss*.48),8);
+  ctx.strokeStyle='rgba(255,255,255,.2)';ctx.lineWidth=1;ctx.strokeRect(472,10,48,8);
+  ptext(ss+'%',524,9,8,scol);
+  // som
+  ptext(A.muted?'OFF':'ON',596,9,8,A.muted?'#8A93A0':'#7CFF6B');
 }
 function drawPlate(x,y,w,h){
   ctx.fillStyle='rgba(20,24,30,.92)';ctx.fillRect(x,y,w,h);
@@ -1445,7 +1607,9 @@ function loop(ts){
   draw();
 }
 function boot(){
-  buildLevel(); // pré-monta o cenário para a tela de título
+  loadSave();
+  bindTouchControls();
+  buildLevel();
   const f=document.fonts;
   if(f&&f.load){
     Promise.race([
