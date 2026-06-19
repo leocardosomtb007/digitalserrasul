@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>BIM Britagem — Jogo Educativo</title>
+<link rel="stylesheet" href="css/styles.css"/>
+</head>
+<body>
+
+<!-- Partículas de fundo (decorativo) -->
+<div id="bg" aria-hidden="true"></div>
+
+<!-- HUD fixo (visível durante as partidas) -->
+<header id="hud" role="banner" aria-label="Painel da partida">
+  <button class="btn-back" id="btn-back" aria-label="Voltar ao menu principal">← Menu</button>
+  <div class="hud-center">
+    <span class="hud-info" id="hud-mode" aria-live="polite">Quiz</span>
+    <span class="hud-sep" aria-hidden="true">·</span>
+    <span class="hud-lives" id="hud-lives" aria-live="polite" aria-label="Vidas"></span>
+  </div>
+  <div class="hud-right">
+    <div class="timer-wrap" id="timer-wrap" style="display:none" aria-hidden="true">
+      <svg class="timer-svg" viewBox="0 0 52 52" focusable="false">
+        <circle class="timer-circle" cx="26" cy="26" r="22"/>
+        <circle class="timer-arc" id="timer-arc" cx="26" cy="26" r="22" stroke-dasharray="138.2" stroke-dashoffset="0"/>
+      </svg>
+      <span class="timer-num" id="timer-num">20</span>
+    </div>
+    <span class="hud-score">⭐ <span id="hud-score" aria-live="polite" aria-label="Pontuação">0</span></span>
+  </div>
+</header>
+
+<!-- ═══ TELA INICIAL ═══ -->
+<main class="screen active" id="home">
+  <div class="logo" aria-label="BIM Britagem Challenge">BIM <span>Britagem</span><br/>Challenge</div>
+  <p class="tagline">Aprenda sobre BIM, Moldurização e Construtibilidade jogando</p>
+  <div class="mode-grid" role="list" aria-label="Modos de jogo">
+    <button class="mode-card" id="card-quiz" role="listitem">
+      <div class="mode-icon" aria-hidden="true">🧠</div>
+      <h3>Quiz BIM</h3>
+      <p>12 perguntas sobre BIM, britagem, moldurização e construtibilidade. Cuidado com o tempo!</p>
+      <span class="mode-badge badge-med">Intermediário · 12 perguntas</span>
+      <div class="mode-best" id="best-quiz" aria-live="polite"></div>
+    </button>
+    <button class="mode-card" id="card-match" role="listitem">
+      <div class="mode-icon" aria-hidden="true">🔗</div>
+      <h3>Conectar Conceitos</h3>
+      <p>Relacione cada dimensão ou conceito BIM à sua descrição correta. Sem limite de tempo.</p>
+      <span class="mode-badge badge-easy">Fácil · 8 pares</span>
+      <div class="mode-best" id="best-match" aria-live="polite"></div>
+    </button>
+    <button class="mode-card" id="card-order" role="listitem">
+      <div class="mode-icon" aria-hidden="true">📋</div>
+      <h3>Ordenar Fases</h3>
+      <p>Arraste ou use os botões ↑↓ para colocar as etapas do fluxo BIM na ordem correta.</p>
+      <span class="mode-badge badge-hard">Difícil · 8 etapas</span>
+      <div class="mode-best" id="best-order" aria-live="polite"></div>
+    </button>
+  </div>
+</main>
+
+<!-- ═══ QUIZ ═══ -->
+<main class="screen" id="quiz" aria-label="Quiz BIM">
+  <div class="q-header">
+    <div class="q-category" id="q-category"></div>
+    <div class="q-num"      id="q-num"></div>
+    <div class="q-progress" id="q-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Progresso do quiz">
+      <div class="q-bar" id="q-bar"></div>
+    </div>
+    <div class="q-text" id="q-text"></div>
+  </div>
+  <div class="q-opts" id="q-opts" role="group" aria-label="Alternativas"></div>
+  <div class="q-feedback" id="q-feedback" role="status" aria-live="assertive"></div>
+  <button class="btn-next" id="btn-next">Próxima →</button>
+</main>
+
+<!-- ═══ CONECTAR CONCEITOS ═══ -->
+<main class="screen" id="match" aria-label="Conectar Conceitos">
+  <div class="match-title">
+    <h2>🔗 Conectar Conceitos</h2>
+    <p>Clique em um conceito à esquerda, depois no par correspondente à direita</p>
+  </div>
+  <div class="match-score-row" aria-live="polite" aria-label="Placar do Conectar Conceitos">
+    <div class="ms"><div class="val" id="match-hits">0</div><div class="lbl">Acertos</div></div>
+    <div class="ms"><div class="val" id="match-errs">0</div><div class="lbl">Erros</div></div>
+    <div class="ms"><div class="val" id="match-left">8</div><div class="lbl">Restantes</div></div>
+  </div>
+  <div class="match-area">
+    <div>
+      <h4>Conceito / Dimensão</h4>
+      <div id="match-left-col" role="list" aria-label="Conceitos"></div>
+    </div>
+    <div>
+      <h4>Descrição</h4>
+      <div id="match-right-col" role="list" aria-label="Descrições"></div>
+    </div>
+  </div>
+</main>
+
+<!-- ═══ ORDENAR FASES ═══ -->
+<main class="screen" id="order" aria-label="Ordenar Fases do Fluxo BIM">
+  <div class="order-title">
+    <h2>📋 Ordenar o Fluxo BIM</h2>
+    <p>Arraste as etapas ou use os botões ↑↓ para colocá-las na ordem correta</p>
+  </div>
+  <div class="order-list">
+    <button class="btn-shuffle" id="btn-shuffle">🔀 Embaralhar novamente</button>
+    <div id="order-items" role="list" aria-label="Etapas do fluxo BIM"></div>
+  </div>
+  <div class="order-actions">
+    <button class="btn-check" id="btn-check">✔ Verificar Ordem</button>
+  </div>
+</main>
+
+<!-- ═══ RESULTADO ═══ -->
+<main class="screen" id="result" aria-label="Resultado da partida" aria-live="polite">
+  <div class="result-emoji" id="result-emoji" aria-hidden="true">🏆</div>
+  <div class="result-grade" id="result-grade"></div>
+  <div class="result-sub"   id="result-sub"></div>
+  <div class="result-stats" id="result-stats" role="list" aria-label="Estatísticas da partida"></div>
+  <div class="result-btns">
+    <button class="btn-primary"   id="btn-retry">↩ Tentar Novamente</button>
+    <button class="btn-secondary" id="btn-home">🏠 Menu Principal</button>
+  </div>
+</main>
+
+<!-- Toast de feedback rápido -->
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- Módulos JavaScript (ordem importa) -->
+<script src="js/data.js"></script>
+<script src="js/state.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/games/quiz.js"></script>
+<script src="js/games/matching.js"></script>
+<script src="js/games/ordering.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
