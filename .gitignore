@@ -1,0 +1,20 @@
+# Sistema operacional
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# VS Code
+.vscode/
+*.code-workspace
+
+# Logs e temporários
+*.log
+*.tmp
+*.bak
+
+# Node (caso ferramentas de build sejam adicionadas futuramente)
+node_modules/
+npm-debug.log*
+yarn-error.log*
+dist/
+build/
